@@ -48,3 +48,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs es-baja-medica
 ## 已知限制與下一步
 - 西班牙各產業 *convenio colectivo* 可能優於法定最低折算（如補貼至 100%），且病假給付仍須依個人稅率扣除 IRPF 與個人社保分攤；本工具聚焦法定最低下限毛額試算。
 - 下一步：由 GH 發布員統一建倉 `peterkuo/es-baja-medica`、推送 `main`、啟用 Pages 與投遞 `directory-queue`（標記 `data-region="ES"`、`Beta`）；日後轉正前補齊 18 語系或豁免確認與 5 角色黑盒假人驗貨（Persona QA）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T22:33:32.315Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/es-baja-medica（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/es-baja-medica/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs es-baja-medica --sync --queue` 投遞至 `webApps` 待合批收錄。
