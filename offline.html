@@ -1,0 +1,1657 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="ES Baja Médica Pay Calc — offline statutory sick leave pay calculator for Spain (0%, 60% employer, 60% SS, 75% tiers vs 75% work accident).">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ES Baja Médica Pay Calc">
+  <meta property="og:description" content="Calculate statutory Spanish sick leave pay (Incapacidad Temporal) offline across employer and Seguridad Social tiers.">
+  <title>ES Baja Médica Pay Calc</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --emp: #9a5b13;
+  --emp-soft: #fbf2e1;
+  --ss60: #517a67;
+  --danger: #a63429;
+  --danger-soft: #faeae8;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card { gap: 10px }
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.status-pill[data-status="zero"] { background: var(--danger-soft); color: var(--danger) }
+.status-pill[data-status="emp"] { background: var(--emp-soft); color: var(--emp) }
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#totalPayValue {
+  font-size: clamp(2.1rem, 7vw, 3rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metric {
+  font-size: 0.94rem;
+  color: var(--muted);
+}
+
+.hero-meta-rows {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.hero-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.92rem;
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.84rem }
+.accent-text { color: var(--accent) }
+.danger-text { color: var(--danger) }
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mode-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mode-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 12px;
+  min-height: 54px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: start;
+  line-height: 1.25;
+}
+
+.mode-btn strong { font-size: 0.88rem }
+.mode-btn small { font-size: 0.74rem; color: var(--muted); font-weight: 500 }
+
+.mode-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.mode-btn[aria-pressed="true"] small {
+  color: #e6eee9;
+}
+
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 48px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--soft);
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.quick-days {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.shift-label {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.pill-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pill-sm {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+
+.pill-sm[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.swatch-unpaid { background: var(--danger) }
+.swatch-emp { background: var(--emp) }
+.swatch-ss60 { background: var(--ss60) }
+.swatch-ss75 { background: var(--accent) }
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#bajaSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.inspect-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+}
+
+.bd-cell span {
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+.bd-cell strong { font-size: 0.94rem }
+.bd-cell small { font-size: 0.74rem }
+
+.payer-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.payer-pill {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 0.86rem;
+}
+
+.payer-pill span { color: var(--muted) }
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .mode-row { grid-template-columns: 1fr }
+  .num-grid { grid-template-columns: 1fr }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .payer-summary { grid-template-columns: 1fr }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+#share {
+  display: block;
+  width: 100%;
+  margin-top: .75rem;
+  margin-bottom: .5rem;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rule-list {
+  display: grid;
+  gap: 6px;
+  margin-block: 8px;
+}
+
+.rule-btn {
+  text-align: start;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.rule-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">ES Baja Médica Pay Calc</strong>
+          <span class="region-badge" data-text="regionBadge">Spain · ES</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Estimated statutory sick pay</span>
+        <span id="statusPill" class="status-pill" data-status="mixed">60.0%</span>
+      </div>
+      <div class="hero-metric">
+        <output id="totalPayValue" dir="ltr">€0.00</output>
+        <span id="avgDailySub" class="sub-metric num"></span>
+      </div>
+      <div class="hero-meta-rows">
+        <div class="hero-foot">
+          <span class="muted" data-text="payLossLabel">Pay difference vs. 100% base</span>
+          <strong id="payLossValue" class="num danger-text" dir="ltr">−€0.00</strong>
+        </div>
+        <div class="hero-foot">
+          <span class="muted" data-text="dailyBrLabel">Daily Base Reguladora</span>
+          <strong id="dailyBrValue" class="num" dir="ltr">€0.00 / day</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="contingencyLabel">Leave contingency (Tipo de baja)</span>
+        <div class="mode-row" role="group">
+          <button type="button" class="mode-btn" data-contingency="common">
+            <strong data-text="contCommon">Common illness / Non-work</strong>
+            <small data-text="contCommonSub">d1–3: 0% · d4–20: 60% · d21+: 75%</small>
+          </button>
+          <button type="button" class="mode-btn" data-contingency="work">
+            <strong data-text="contWork">Work accident / Prof. disease</strong>
+            <small data-text="contWorkSub">75% from day 1 · Mutua / INSS</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="monthlyBase" class="label" data-text="baseLabel">Monthly Base de Cotización (€)</label>
+          <div class="stepper">
+            <button id="baseDown" type="button" aria-label="-50">−50</button>
+            <input id="monthlyBase" type="number" inputmode="decimal" min="300" max="15000" step="10" value="1800">
+            <button id="baseUp" type="button" aria-label="+50">+50</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="leaveDays" class="label" data-text="daysLabel">Sick leave days</label>
+          <div class="stepper">
+            <button id="daysDown" type="button" aria-label="-1">−1</button>
+            <input id="leaveDays" type="number" inputmode="numeric" min="1" max="365" step="1" value="25">
+            <button id="daysUp" type="button" aria-label="+1">+1</button>
+          </div>
+          <input id="daysRange" type="range" min="1" max="90" step="1" value="25" aria-label="Sick leave days slider">
+        </div>
+      </div>
+
+      <div class="quick-days" role="group" aria-label="Quick duration">
+        <span class="shift-label" data-text="quickDaysLabel">Quick duration</span>
+        <div class="pill-row">
+          <button type="button" class="pill-sm" data-days="3">3d</button>
+          <button type="button" class="pill-sm" data-days="7">7d</button>
+          <button type="button" class="pill-sm" data-days="15">15d</button>
+          <button type="button" class="pill-sm" data-days="20">20d</button>
+          <button type="button" class="pill-sm" data-days="30">30d</button>
+          <button type="button" class="pill-sm" data-days="60">60d</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Statutory Rate &amp; Payer Timeline</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-unpaid"></i><span data-text="legUnpaid">0%</span></span>
+          <span class="leg-item"><i class="swatch swatch-emp"></i><span data-text="legEmp">60% Emp</span></span>
+          <span class="leg-item"><i class="swatch swatch-ss60"></i><span data-text="legSs60">60% SS</span></span>
+          <span class="leg-item"><i class="swatch swatch-ss75"></i><span data-text="legSs75">75% SS</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="bajaSvg" viewBox="0 0 640 206" role="img" aria-label="Statutory sick leave tier timeline"></svg>
+      </div>
+
+      <div class="inspect-bar">
+        <label for="inspectDay" class="label" data-text="inspectLabel">Inspect leave day</label>
+        <strong id="inspectVal" class="num" dir="ltr">Day 25 · 75%</strong>
+      </div>
+      <input id="inspectDay" type="range" min="1" max="30" step="1" value="25">
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span id="tier1Title" data-text="tier1Label">Days 1–3 (0%)</span>
+          <strong id="tier1Val" class="num" dir="ltr">€0.00</strong>
+          <small id="tier1Days" class="muted num">3 d</small>
+        </div>
+        <div class="bd-cell">
+          <span id="tier2Title" data-text="tier2Label">Days 4–15 (60% Emp.)</span>
+          <strong id="tier2Val" class="num" dir="ltr">€0.00</strong>
+          <small id="tier2Days" class="muted num">12 d</small>
+        </div>
+        <div class="bd-cell">
+          <span id="tier3Title" data-text="tier3Label">Days 16–20 (60% SS)</span>
+          <strong id="tier3Val" class="num" dir="ltr">€0.00</strong>
+          <small id="tier3Days" class="muted num">5 d</small>
+        </div>
+        <div class="bd-cell">
+          <span id="tier4Title" data-text="tier4Label">Days 21+ (75% SS)</span>
+          <strong id="tier4Val" class="num accent-text" dir="ltr">€0.00</strong>
+          <small id="tier4Days" class="muted num">5 d</small>
+        </div>
+      </div>
+
+      <div class="payer-summary">
+        <div class="payer-pill">
+          <span data-text="employerTotalLabel">Employer pays</span>
+          <strong id="employerTotal" class="num" dir="ltr">€0.00</strong>
+        </div>
+        <div class="payer-pill">
+          <span data-text="ssTotalLabel">SS / Mutua pays</span>
+          <strong id="ssTotal" class="num accent-text" dir="ltr">€0.00</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="divisorHeading">Base Reguladora Divisor (Nómina)</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-divisor="30" data-text="div30">30 days — Monthly salary</button>
+        <button type="button" class="rule-btn" data-divisor="31" data-text="div31">31 days — Daily wage (31d)</button>
+        <button type="button" class="rule-btn" data-divisor="28" data-text="div28">28 days — Daily wage (Feb)</button>
+        <button type="button" class="rule-btn" data-divisor="29" data-text="div29">29 days — Daily wage (Leap Feb)</button>
+      </div>
+      <p data-text="divisorNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; 2025–2026 Official Basis</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=es-baja-medica&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Spain-specific app: UI supports native Spanish (es) + English (en).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "ES Baja Médica Pay Calc",
+    "regionBadge": "Spain · ES",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Rules",
+    "close": "Close",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "heroLabel": "Estimated statutory sick pay",
+    "statusZero": "0% waiting period (days 1–3)",
+    "statusMixed": "{pct}% effective rate",
+    "statusWork": "75% from day 1 (work)",
+    "avgDailySub": "€{amt} / day avg ({days}d)",
+    "payLossLabel": "Pay difference vs. 100% base",
+    "dailyBrLabel": "Daily Base Reguladora",
+    "dailyBrValue": "€{amt} / day (÷{div})",
+    "contingencyLabel": "Leave contingency (Tipo de baja)",
+    "contCommon": "Common illness / Non-work",
+    "contCommonSub": "d1–3: 0% · d4–20: 60% · d21+: 75%",
+    "contWork": "Work accident / Prof. disease",
+    "contWorkSub": "75% from day 1 · Mutua / INSS",
+    "baseLabel": "Monthly Base de Cotización (€)",
+    "daysLabel": "Sick leave days",
+    "quickDaysLabel": "Quick duration",
+    "chartTitle": "Statutory Rate & Payer Timeline",
+    "legUnpaid": "0% Unpaid",
+    "legEmp": "60% Employer",
+    "legSs60": "60% SS/Mutua",
+    "legSs75": "75% SS/Mutua",
+    "inspectLabel": "Inspect leave day",
+    "inspectDayValue": "Day {d} · {pct}% (€{pay}/d)",
+    "tier1Label": "Days 1–3 (0%)",
+    "tier2Label": "Days 4–15 (60% Emp.)",
+    "tier3Label": "Days 16–20 (60% SS)",
+    "tier4Label": "Days 21+ (75% SS)",
+    "tierWorkLabel": "Days 1+ (75% Mutua)",
+    "daysCount": "{n} d",
+    "employerTotalLabel": "Employer pays",
+    "ssTotalLabel": "SS / Mutua pays",
+    "copySummary": "Copy summary",
+    "reset": "Reset",
+    "copied": "Summary copied to clipboard.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (Spain 2025–2026 statutory IT rates, gross before IRPF/SS). Not official legal, tax, or payroll advice.",
+    "divisorHeading": "Base Reguladora Divisor (Nómina)",
+    "div30": "30 days — Monthly salary (Groups 1–7)",
+    "div31": "31 days — Daily wage (31-day month)",
+    "div28": "28 days — Daily wage (Feb)",
+    "div29": "29 days — Daily wage (Leap Feb)",
+    "divisorNote": "Check 'Base de cotización por contingencias comunes' on last month's nómina. Monthly-paid staff divide by 30; daily-paid staff divide by the actual days of the previous month.",
+    "regionHeading": "Applicable Region & 2025–2026 Official Basis",
+    "regionNotice": "Strictly for Spain (ES) statutory Incapacidad Temporal under LGSS (Real Decreto Legislativo 8/2015) and Seguridad Social 2025–2026 guidelines. Common illness pays 0% (days 1–3), 60% by employer (days 4–15), 60% by INSS/Mutua (days 16–20), and 75% from day 21. Work accidents pay 100% on the accident day and 75% from day 1 of medical leave. Collective agreements (convenio colectivo) may top up pay; standard IRPF & SS withholdings still apply.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "ES Baja Médica Pay Calc ({mode})\nBase: €{base}/mo (BR €{br}/day) · Leave: {days} days\nTotal statutory gross: €{total} ({pct}%)\nEmployer: €{emp} · SS/Mutua: €{ss} · Diff vs 100%: −€{loss}"
+  },
+  "es": {
+    "name": "Español",
+    "appTitle": "Calculadora Baja Médica ES",
+    "regionBadge": "España · ES",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda y Normativa",
+    "close": "Cerrar",
+    "share": "Compartir",
+    "shareCopied": "Enlace copiado.",
+    "shareFailed": "No se pudo compartir ni copiar el enlace.",
+    "heroLabel": "Prestación legal estimada",
+    "statusZero": "0% sin subsidio (días 1–3)",
+    "statusMixed": "{pct}% efectivo sobre base",
+    "statusWork": "75% desde día 1 (laboral)",
+    "avgDailySub": "€{amt} / día media ({days}d)",
+    "payLossLabel": "Diferencia frente al 100% de base",
+    "dailyBrLabel": "Base Reguladora diaria",
+    "dailyBrValue": "€{amt} / día (÷{div})",
+    "contingencyLabel": "Tipo de contingencia",
+    "contCommon": "Enfermedad común / Acc. no laboral",
+    "contCommonSub": "d1–3: 0% · d4–20: 60% · d21+: 75%",
+    "contWork": "Accidente laboral / Enf. profesional",
+    "contWorkSub": "75% desde día 1 · Mutua / INSS",
+    "baseLabel": "Base de cotización mensual (€)",
+    "daysLabel": "Días de baja médica",
+    "quickDaysLabel": "Duración rápida",
+    "chartTitle": "Tramos y pagador según día de baja",
+    "legUnpaid": "0% Sin pago",
+    "legEmp": "60% Empresa",
+    "legSs60": "60% SS/Mutua",
+    "legSs75": "75% SS/Mutua",
+    "inspectLabel": "Inspeccionar día",
+    "inspectDayValue": "Día {d} · {pct}% (€{pay}/d)",
+    "tier1Label": "Días 1–3 (0%)",
+    "tier2Label": "Días 4–15 (60% Emp.)",
+    "tier3Label": "Días 16–20 (60% SS)",
+    "tier4Label": "Días 21+ (75% SS)",
+    "tierWorkLabel": "Días 1+ (75% Mutua)",
+    "daysCount": "{n} d",
+    "employerTotalLabel": "Paga la empresa",
+    "ssTotalLabel": "Paga SS / Mutua",
+    "copySummary": "Copiar resumen",
+    "reset": "Restablecer",
+    "copied": "Resumen copiado al portapapeles.",
+    "copyFallback": "No se pudo copiar. Selecciona y copia desde la pantalla.",
+    "resetDone": "Valores restablecidos.",
+    "undo": "Deshacer",
+    "disclaimerShort": "Cálculo orientativo en local (tarifas legales España 2025–2026, bruto antes de IRPF/cotización). No es asesoramiento legal ni laboral.",
+    "divisorHeading": "Divisor de Base Reguladora (Nómina)",
+    "div30": "30 días — Retribución mensual (Grupos 1–7)",
+    "div31": "31 días — Retribución diaria (mes 31d)",
+    "div28": "28 días — Retribución diaria (feb)",
+    "div29": "29 días — Retribución diaria (feb bisiesto)",
+    "divisorNote": "Consulta la «Base de cotización por contingencias comunes» en la nómina del mes anterior. Grupos mensuales dividen entre 30; diarios entre los días del mes anterior.",
+    "regionHeading": "Ámbito (España) y Base Normativa 2025–2026",
+    "regionNotice": "Exclusivo para Incapacidad Temporal en España (ES) según LGSS (RDL 8/2015) y Seguridad Social 2025–2026. Contingencia común: días 1–3 (0%), días 4–15 (60% empresa), días 16–20 (60% INSS/Mutua) y día 21+ (75% INSS/Mutua). Accidente laboral: el día del accidente se cobra al 100% y la baja paga 75% desde el día 1 a cargo de Mutua/INSS. Tu convenio colectivo puede mejorar estos mínimos; se aplican retenciones de IRPF y cotización.",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "moreApps": "Más apps de TaiOne ↗",
+    "moreAppsAria": "Más apps de TaiOne (se abre en una nueva pestaña)",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "summaryTemplate": "Calculadora Baja Médica ES ({mode})\nBase: €{base}/mes (BR €{br}/día) · Baja: {days} días\nTotal bruto legal: €{total} ({pct}%)\nEmpresa: €{emp} · SS/Mutua: €{ss} · Dif. vs 100%: −€{loss}"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Spain statutory sick leave (Incapacidad Temporal - IT) calculation engine.
+// Based on Real Decreto Legislativo 8/2015 (LGSS) & Seguridad Social 2025-2026 rules.
+const CONTINGENCIES = ['common', 'work'];
+const MONTH_DIVISORS = [28, 29, 30, 31];
+const QUICK_DAYS = [3, 7, 15, 20, 30, 60];
+const MIN_BASE = 300;
+const MAX_BASE = 15000;
+const MIN_DAYS = 1;
+const MAX_DAYS = 365;
+
+function clampNumber(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function roundCents(amount) {
+  return Math.round((Number(amount) + Number.EPSILON) * 100) / 100;
+}
+
+function normalizeConfig(input = {}) {
+  const contingency = input.contingency === 'work' ? 'work' : 'common';
+  const monthlyBase = roundCents(clampNumber(input.monthlyBase, MIN_BASE, MAX_BASE, 1800));
+  const rawDiv = Number(input.monthDays);
+  const monthDays = MONTH_DIVISORS.includes(rawDiv) ? rawDiv : 30;
+  const leaveDays = Math.round(clampNumber(input.leaveDays, MIN_DAYS, MAX_DAYS, 25));
+  const chartMax = Math.max(30, leaveDays);
+  const inspectDay = Math.round(clampNumber(input.inspectDay, 1, chartMax, leaveDays));
+  return { contingency, monthlyBase, monthDays, leaveDays, inspectDay };
+}
+
+function dayRateInfo(day, contingency) {
+  const d = Math.max(1, Math.round(Number(day) || 1));
+  if (contingency === 'work') {
+    return { day: d, rate: 0.75, pct: 75, payer: 'ss', tier: 'work75' };
+  }
+  if (d <= 3) return { day: d, rate: 0, pct: 0, payer: 'unpaid', tier: 'unpaid' };
+  if (d <= 15) return { day: d, rate: 0.60, pct: 60, payer: 'employer', tier: 'emp60' };
+  if (d <= 20) return { day: d, rate: 0.60, pct: 60, payer: 'ss', tier: 'ss60' };
+  return { day: d, rate: 0.75, pct: 75, payer: 'ss', tier: 'ss75' };
+}
+
+function calculateBaja(input = {}) {
+  const cfg = normalizeConfig(input);
+  const dailyBase = cfg.monthlyBase / cfg.monthDays;
+  const n = cfg.leaveDays;
+
+  let tier1Days = 0; // Days 1-3 (0%)
+  let tier2Days = 0; // Days 4-15 (60% employer)
+  let tier3Days = 0; // Days 16-20 (60% SS)
+  let tier4Days = 0; // Days 21+ (75% SS) or Work Day 1+ (75% Mutua/SS)
+
+  if (cfg.contingency === 'work') {
+    tier4Days = n;
+  } else {
+    tier1Days = Math.min(n, 3);
+    tier2Days = Math.max(0, Math.min(n, 15) - 3);
+    tier3Days = Math.max(0, Math.min(n, 20) - 15);
+    tier4Days = Math.max(0, n - 20);
+  }
+
+  const tier1Pay = 0;
+  const tier2Pay = roundCents(tier2Days * dailyBase * 0.60);
+  const tier3Pay = roundCents(tier3Days * dailyBase * 0.60);
+  const tier4Pay = roundCents(tier4Days * dailyBase * 0.75);
+
+  const employerPay = tier2Pay;
+  const ssPay = roundCents(tier3Pay + tier4Pay);
+  const totalPay = roundCents(employerPay + ssPay);
+  const fullBasePay = roundCents(n * dailyBase);
+  const payLoss = roundCents(Math.max(0, fullBasePay - totalPay));
+  const effectivePct = fullBasePay > 0 ? roundCents((totalPay / fullBasePay) * 100) : 0;
+  const avgDailyPay = n > 0 ? roundCents(totalPay / n) : 0;
+
+  return {
+    config: cfg,
+    dailyBase: roundCents(dailyBase),
+    dailyBaseExact: dailyBase,
+    fullBasePay,
+    totalPay,
+    employerPay,
+    ssPay,
+    payLoss,
+    effectivePct,
+    avgDailyPay,
+    tiers: {
+      unpaid: { days: tier1Days, rate: 0, pay: tier1Pay, payer: 'unpaid' },
+      employer60: { days: tier2Days, rate: 0.60, pay: tier2Pay, payer: 'employer' },
+      ss60: { days: tier3Days, rate: 0.60, pay: tier3Pay, payer: 'ss' },
+      ss75: { days: tier4Days, rate: 0.75, pay: tier4Pay, payer: 'ss' }
+    }
+  };
+}
+
+function inspectDayStatus(day, input = {}) {
+  const cfg = normalizeConfig(input);
+  const chartMax = Math.max(30, cfg.leaveDays);
+  const d = Math.round(clampNumber(day, 1, chartMax, cfg.leaveDays));
+  const info = dayRateInfo(d, cfg.contingency);
+  const dailyBase = cfg.monthlyBase / cfg.monthDays;
+  const dayPay = roundCents(dailyBase * info.rate);
+  const cum = calculateBaja({ ...cfg, leaveDays: d });
+  return {
+    day: d,
+    rate: info.rate,
+    pct: info.pct,
+    payer: info.payer,
+    tier: info.tier,
+    dayPay,
+    cumulativePay: cum.totalPay,
+    cumulativeLoss: cum.payLoss
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    CONTINGENCIES,
+    MONTH_DIVISORS,
+    QUICK_DAYS,
+    MIN_BASE,
+    MAX_BASE,
+    MIN_DAYS,
+    MAX_DAYS,
+    normalizeConfig,
+    dayRateInfo,
+    calculateBaja,
+    inspectDayStatus
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'es-baja-medica.language';
+const stateKey = 'es-baja-medica.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  contingency: 'common',
+  monthlyBase: 1800,
+  monthDays: 30,
+  leaveDays: 25,
+  inspectDay: 25
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatEur(amount) {
+  return '€' + Number(amount).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'es-baja-medica', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(storageKey, choice);
+    else localStorage.removeItem(storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderChart(result) {
+  const svg = el('bajaSvg');
+  if (!svg) return;
+  const W = 640;
+  const H = 206;
+  const pad = { top: 26, right: 18, bottom: 28, left: 46 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const chartMax = Math.max(30, state.leaveDays);
+  const xOf = d => pad.left + ((d - 0.5) / chartMax) * plotW;
+  const xEdge = d => pad.left + (d / chartMax) * plotW;
+  const yOf = pct => pad.top + (1 - pct / 100) * plotH;
+
+  const nodes = [];
+
+  // Horizontal gridlines (0%, 25%, 50%, 60%, 75%, 100%)
+  for (const pct of [0, 25, 50, 60, 75, 100]) {
+    const y = yOf(pct);
+    const isRef = pct === 100;
+    nodes.push(svgEl('line', {
+      x1: pad.left, y1: y, x2: W - pad.right, y2: y,
+      stroke: isRef ? '#b7b4a6' : '#e2e0d5',
+      'stroke-width': isRef ? 1.2 : 1,
+      'stroke-dasharray': isRef ? '4 4' : 'none'
+    }));
+    if ([0, 60, 75, 100].includes(pct)) {
+      nodes.push(svgEl('text', {
+        x: pad.left - 7, y: y + 4,
+        'text-anchor': 'end', fill: '#5b665e', 'font-size': 11
+      }, pct + '%'));
+    }
+  }
+
+  // Tier bars up to chartMax (highlight active leaveDays, dim future days beyond leaveDays)
+  const colorOf = tier => {
+    if (tier === 'unpaid') return '#a63429';
+    if (tier === 'emp60') return '#9a5b13';
+    if (tier === 'ss60') return '#517a67';
+    return '#2f5746';
+  };
+
+  for (let d = 1; d <= chartMax; d++) {
+    const info = dayRateInfo(d, state.contingency);
+    const x1 = xEdge(d - 1);
+    const x2 = xEdge(d);
+    const barW = Math.max(1.5, x2 - x1 - (chartMax <= 45 ? 1.2 : 0.4));
+    const isActive = d <= state.leaveDays;
+    const h = info.pct === 0 ? 4 : (info.pct / 100) * plotH;
+    const y = yOf(0) - h;
+    nodes.push(svgEl('rect', {
+      x: x1 + 0.5,
+      y,
+      width: barW,
+      height: h,
+      rx: chartMax <= 45 ? 2 : 0.5,
+      fill: colorOf(info.tier),
+      'fill-opacity': isActive ? (info.pct === 0 ? 0.55 : 0.88) : 0.16
+    }));
+  }
+
+  // X-axis tick labels
+  const ticks = chartMax <= 35
+    ? [1, 3, 15, 20, 30]
+    : [1, 15, 20, Math.round(chartMax / 2), chartMax];
+  const seenTicks = new Set();
+  for (const d of ticks) {
+    if (d < 1 || d > chartMax || seenTicks.has(d)) continue;
+    seenTicks.add(d);
+    nodes.push(svgEl('text', {
+      x: xOf(d), y: H - 8,
+      'text-anchor': 'middle', fill: '#5b665e', 'font-size': 11
+    }, 'd' + d));
+  }
+
+  // Active leave duration marker line
+  const lx = xEdge(state.leaveDays);
+  nodes.push(svgEl('line', {
+    x1: lx, y1: pad.top - 4, x2: lx, y2: H - pad.bottom,
+    stroke: '#252f28', 'stroke-width': 1.5, 'stroke-dasharray': '3 3'
+  }));
+  nodes.push(svgEl('text', {
+    x: Math.min(W - pad.right - 2, Math.max(pad.left + 16, lx)),
+    y: 15,
+    'text-anchor': lx > W - 60 ? 'end' : 'middle',
+    fill: '#252f28', 'font-size': 11, 'font-weight': 700
+  }, state.leaveDays + 'd'));
+
+  // Inspected day indicator
+  const insp = inspectDayStatus(state.inspectDay, state);
+  const ix = xOf(insp.day);
+  const iy = yOf(insp.pct);
+  nodes.push(svgEl('circle', {
+    cx: ix, cy: iy, r: 5.5,
+    fill: '#fffef9', stroke: '#252f28', 'stroke-width': 2.5
+  }));
+
+  svg.replaceChildren(...nodes);
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const result = calculateBaja(state);
+  state = result.config;
+  const chartMax = Math.max(30, state.leaveDays);
+
+  // Hero card
+  const pill = el('statusPill');
+  if (state.contingency === 'work') {
+    pill.dataset.status = 'ss';
+    pill.textContent = t.statusWork;
+  } else if (state.leaveDays <= 3) {
+    pill.dataset.status = 'zero';
+    pill.textContent = t.statusZero;
+  } else {
+    pill.dataset.status = state.leaveDays <= 15 ? 'emp' : 'ss';
+    pill.textContent = t.statusMixed.replace('{pct}', result.effectivePct.toFixed(1));
+  }
+
+  el('totalPayValue').textContent = formatEur(result.totalPay);
+  el('avgDailySub').textContent = t.avgDailySub
+    .replace('{amt}', result.avgDailyPay.toFixed(2))
+    .replace('{days}', String(state.leaveDays));
+  el('payLossValue').textContent = '−' + formatEur(result.payLoss);
+  el('dailyBrValue').textContent = t.dailyBrValue
+    .replace('{amt}', result.dailyBase.toFixed(2))
+    .replace('{div}', String(state.monthDays));
+
+  // Active pressed states
+  for (const btn of document.querySelectorAll('[data-contingency]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.contingency === state.contingency));
+  }
+  for (const btn of document.querySelectorAll('[data-days]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.days) === state.leaveDays));
+  }
+  for (const btn of document.querySelectorAll('[data-divisor]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.divisor) === state.monthDays));
+  }
+
+  // Inputs sync
+  const baseInput = el('monthlyBase');
+  if (document.activeElement !== baseInput) baseInput.value = String(state.monthlyBase);
+  const daysInput = el('leaveDays');
+  if (document.activeElement !== daysInput) daysInput.value = String(state.leaveDays);
+  el('daysRange').value = String(Math.min(90, state.leaveDays));
+
+  // Inspector
+  const inspSlider = el('inspectDay');
+  inspSlider.max = String(chartMax);
+  inspSlider.value = String(state.inspectDay);
+  const insp = inspectDayStatus(state.inspectDay, state);
+  el('inspectVal').textContent = t.inspectDayValue
+    .replace('{d}', String(insp.day))
+    .replace('{pct}', String(insp.pct))
+    .replace('{pay}', insp.dayPay.toFixed(2));
+
+  // Breakdown cells
+  el('tier1Val').textContent = formatEur(result.tiers.unpaid.pay);
+  el('tier1Days').textContent = t.daysCount.replace('{n}', String(result.tiers.unpaid.days));
+  el('tier2Val').textContent = formatEur(result.tiers.employer60.pay);
+  el('tier2Days').textContent = t.daysCount.replace('{n}', String(result.tiers.employer60.days));
+  el('tier3Val').textContent = formatEur(result.tiers.ss60.pay);
+  el('tier3Days').textContent = t.daysCount.replace('{n}', String(result.tiers.ss60.days));
+  el('tier4Title').textContent = state.contingency === 'work' ? t.tierWorkLabel : t.tier4Label;
+  el('tier4Val').textContent = formatEur(result.tiers.ss75.pay);
+  el('tier4Days').textContent = t.daysCount.replace('{n}', String(result.tiers.ss75.days));
+
+  el('employerTotal').textContent = formatEur(result.employerPay);
+  el('ssTotal').textContent = formatEur(result.ssPay);
+
+  renderChart(result);
+}
+
+// Event wiring
+for (const btn of document.querySelectorAll('[data-contingency]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, contingency: btn.dataset.contingency });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-days]')) {
+  btn.onclick = () => {
+    const d = Number(btn.dataset.days);
+    state = normalizeConfig({ ...state, leaveDays: d, inspectDay: d });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-divisor]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, monthDays: Number(btn.dataset.divisor) });
+    saveState();
+    render();
+  };
+}
+
+function updateBase(next) {
+  state = normalizeConfig({ ...state, monthlyBase: next });
+  saveState();
+  render();
+}
+
+el('baseDown').onclick = () => updateBase(state.monthlyBase - 50);
+el('baseUp').onclick = () => updateBase(state.monthlyBase + 50);
+el('monthlyBase').oninput = () => {
+  const v = Number(el('monthlyBase').value);
+  if (Number.isFinite(v) && v >= MIN_BASE) updateBase(v);
+};
+el('monthlyBase').onblur = () => { el('monthlyBase').value = String(state.monthlyBase); };
+
+function updateDays(next) {
+  const d = Math.round(next);
+  state = normalizeConfig({ ...state, leaveDays: d, inspectDay: d });
+  saveState();
+  render();
+}
+
+el('daysDown').onclick = () => updateDays(state.leaveDays - 1);
+el('daysUp').onclick = () => updateDays(state.leaveDays + 1);
+el('leaveDays').oninput = () => {
+  const v = Number(el('leaveDays').value);
+  if (Number.isFinite(v) && v >= MIN_DAYS) updateDays(v);
+};
+el('leaveDays').onblur = () => { el('leaveDays').value = String(state.leaveDays); };
+el('daysRange').oninput = () => updateDays(Number(el('daysRange').value));
+
+el('inspectDay').oninput = () => {
+  state = normalizeConfig({ ...state, inspectDay: Number(el('inspectDay').value) });
+  saveState();
+  render();
+};
+
+function scrubSvg(clientX) {
+  const svg = el('bajaSvg');
+  if (!svg) return;
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width) return;
+  const svgX = ((clientX - rect.left) / rect.width) * 640;
+  const chartMax = Math.max(30, state.leaveDays);
+  const t = Math.max(0, Math.min(1, (svgX - 46) / (640 - 46 - 18)));
+  const day = Math.max(1, Math.min(chartMax, Math.ceil(t * chartMax) || 1));
+  state = normalizeConfig({ ...state, inspectDay: day });
+  saveState();
+  render();
+}
+
+el('bajaSvg').addEventListener('pointerdown', e => {
+  scrubSvg(e.clientX);
+});
+
+async function copyTextWithFallback(text, okMsg, failMsg) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(okMsg);
+      return;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? okMsg : failMsg);
+  } catch {
+    showToast(failMsg);
+  }
+}
+
+el('copySummary').onclick = async () => {
+  const code = currentLang();
+  const t = messages[code];
+  const res = calculateBaja(state);
+  const text = t.summaryTemplate
+    .replace('{mode}', state.contingency === 'work' ? t.contWork : t.contCommon)
+    .replace('{base}', res.config.monthlyBase.toFixed(0))
+    .replace('{br}', res.dailyBase.toFixed(2))
+    .replace('{days}', String(res.config.leaveDays))
+    .replace('{total}', res.totalPay.toFixed(2))
+    .replace('{pct}', res.effectivePct.toFixed(1))
+    .replace('{emp}', res.employerPay.toFixed(2))
+    .replace('{ss}', res.ssPay.toFixed(2))
+    .replace('{loss}', res.payLoss.toFixed(2));
+  await copyTextWithFallback(text, t.copied, t.copyFallback);
+};
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const code = currentLang();
+    const t = messages[code];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    await copyTextWithFallback(summary, t.shareCopied, t.shareFailed);
+  };
+}
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="ES Baja Médica Pay Calc — offline statutory sick leave pay calculator for Spain (0%, 60% employer, 60% SS, 75% tiers vs 75% work accident).">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ES Baja Médica Pay Calc">
+  <meta property="og:description" content="Calculate statutory Spanish sick leave pay (Incapacidad Temporal) offline across employer and Seguridad Social tiers.">
+  <title>ES Baja Médica Pay Calc</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">ES Baja Médica Pay Calc</strong>
+          <span class="region-badge" data-text="regionBadge">Spain · ES</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Estimated statutory sick pay</span>
+        <span id="statusPill" class="status-pill" data-status="mixed">60.0%</span>
+      </div>
+      <div class="hero-metric">
+        <output id="totalPayValue" dir="ltr">€0.00</output>
+        <span id="avgDailySub" class="sub-metric num"></span>
+      </div>
+      <div class="hero-meta-rows">
+        <div class="hero-foot">
+          <span class="muted" data-text="payLossLabel">Pay difference vs. 100% base</span>
+          <strong id="payLossValue" class="num danger-text" dir="ltr">−€0.00</strong>
+        </div>
+        <div class="hero-foot">
+          <span class="muted" data-text="dailyBrLabel">Daily Base Reguladora</span>
+          <strong id="dailyBrValue" class="num" dir="ltr">€0.00 / day</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="contingencyLabel">Leave contingency (Tipo de baja)</span>
+        <div class="mode-row" role="group">
+          <button type="button" class="mode-btn" data-contingency="common">
+            <strong data-text="contCommon">Common illness / Non-work</strong>
+            <small data-text="contCommonSub">d1–3: 0% · d4–20: 60% · d21+: 75%</small>
+          </button>
+          <button type="button" class="mode-btn" data-contingency="work">
+            <strong data-text="contWork">Work accident / Prof. disease</strong>
+            <small data-text="contWorkSub">75% from day 1 · Mutua / INSS</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="monthlyBase" class="label" data-text="baseLabel">Monthly Base de Cotización (€)</label>
+          <div class="stepper">
+            <button id="baseDown" type="button" aria-label="-50">−50</button>
+            <input id="monthlyBase" type="number" inputmode="decimal" min="300" max="15000" step="10" value="1800">
+            <button id="baseUp" type="button" aria-label="+50">+50</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="leaveDays" class="label" data-text="daysLabel">Sick leave days</label>
+          <div class="stepper">
+            <button id="daysDown" type="button" aria-label="-1">−1</button>
+            <input id="leaveDays" type="number" inputmode="numeric" min="1" max="365" step="1" value="25">
+            <button id="daysUp" type="button" aria-label="+1">+1</button>
+          </div>
+          <input id="daysRange" type="range" min="1" max="90" step="1" value="25" aria-label="Sick leave days slider">
+        </div>
+      </div>
+
+      <div class="quick-days" role="group" aria-label="Quick duration">
+        <span class="shift-label" data-text="quickDaysLabel">Quick duration</span>
+        <div class="pill-row">
+          <button type="button" class="pill-sm" data-days="3">3d</button>
+          <button type="button" class="pill-sm" data-days="7">7d</button>
+          <button type="button" class="pill-sm" data-days="15">15d</button>
+          <button type="button" class="pill-sm" data-days="20">20d</button>
+          <button type="button" class="pill-sm" data-days="30">30d</button>
+          <button type="button" class="pill-sm" data-days="60">60d</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Statutory Rate &amp; Payer Timeline</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-unpaid"></i><span data-text="legUnpaid">0%</span></span>
+          <span class="leg-item"><i class="swatch swatch-emp"></i><span data-text="legEmp">60% Emp</span></span>
+          <span class="leg-item"><i class="swatch swatch-ss60"></i><span data-text="legSs60">60% SS</span></span>
+          <span class="leg-item"><i class="swatch swatch-ss75"></i><span data-text="legSs75">75% SS</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="bajaSvg" viewBox="0 0 640 206" role="img" aria-label="Statutory sick leave tier timeline"></svg>
+      </div>
+
+      <div class="inspect-bar">
+        <label for="inspectDay" class="label" data-text="inspectLabel">Inspect leave day</label>
+        <strong id="inspectVal" class="num" dir="ltr">Day 25 · 75%</strong>
+      </div>
+      <input id="inspectDay" type="range" min="1" max="30" step="1" value="25">
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span id="tier1Title" data-text="tier1Label">Days 1–3 (0%)</span>
+          <strong id="tier1Val" class="num" dir="ltr">€0.00</strong>
+          <small id="tier1Days" class="muted num">3 d</small>
+        </div>
+        <div class="bd-cell">
+          <span id="tier2Title" data-text="tier2Label">Days 4–15 (60% Emp.)</span>
+          <strong id="tier2Val" class="num" dir="ltr">€0.00</strong>
+          <small id="tier2Days" class="muted num">12 d</small>
+        </div>
+        <div class="bd-cell">
+          <span id="tier3Title" data-text="tier3Label">Days 16–20 (60% SS)</span>
+          <strong id="tier3Val" class="num" dir="ltr">€0.00</strong>
+          <small id="tier3Days" class="muted num">5 d</small>
+        </div>
+        <div class="bd-cell">
+          <span id="tier4Title" data-text="tier4Label">Days 21+ (75% SS)</span>
+          <strong id="tier4Val" class="num accent-text" dir="ltr">€0.00</strong>
+          <small id="tier4Days" class="muted num">5 d</small>
+        </div>
+      </div>
+
+      <div class="payer-summary">
+        <div class="payer-pill">
+          <span data-text="employerTotalLabel">Employer pays</span>
+          <strong id="employerTotal" class="num" dir="ltr">€0.00</strong>
+        </div>
+        <div class="payer-pill">
+          <span data-text="ssTotalLabel">SS / Mutua pays</span>
+          <strong id="ssTotal" class="num accent-text" dir="ltr">€0.00</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="divisorHeading">Base Reguladora Divisor (Nómina)</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-divisor="30" data-text="div30">30 days — Monthly salary</button>
+        <button type="button" class="rule-btn" data-divisor="31" data-text="div31">31 days — Daily wage (31d)</button>
+        <button type="button" class="rule-btn" data-divisor="28" data-text="div28">28 days — Daily wage (Feb)</button>
+        <button type="button" class="rule-btn" data-divisor="29" data-text="div29">29 days — Daily wage (Leap Feb)</button>
+      </div>
+      <p data-text="divisorNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; 2025–2026 Official Basis</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="es-baja-medica.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=es-baja-medica&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
