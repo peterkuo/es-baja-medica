@@ -1,0 +1,717 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "es-baja-medica",
+  "cases": [
+    {
+      "id": "LAW-SPEC-CASE-1-COMMON-3D",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "es-lgss-it-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#4",
+        "S1:seg-social.es/10952"
+      ],
+      "input": {
+        "contingency": "common",
+        "monthlyBase": "2400",
+        "monthDays": "30",
+        "leaveDays": "3",
+        "inspectDay": "3"
+      },
+      "expected": {
+        "dailyBaseCents": "8000",
+        "tier1Days": "3",
+        "tier2Days": "0",
+        "tier3Days": "0",
+        "tier4Days": "0",
+        "employerPayCents": "0",
+        "ssPayCents": "0",
+        "totalPayCents": "0",
+        "totalBenefitCents": "0",
+        "payLossCents": "24000",
+        "effectiveBps": "0",
+        "inspPct": "0",
+        "inspPayer": "unpaid",
+        "inspDayPayCents": "0"
+      },
+      "derivation": [
+        "dailyBaseReguladora = 2400 / 30 = €80.00/day (8,000 cents)",
+        "Common illness days 1–3 are 0% unpaid waiting period -> totalBenefitEur = €0.00",
+        "Full base for 3 days = €240.00 -> payLoss = €240.00"
+      ]
+    },
+    {
+      "id": "LAW-SPEC-CASE-2-COMMON-10D",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "es-lgss-it-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#4",
+        "S1:seg-social.es/10952"
+      ],
+      "input": {
+        "contingency": "common",
+        "monthlyBase": "2400",
+        "monthDays": "30",
+        "leaveDays": "10",
+        "inspectDay": "10"
+      },
+      "expected": {
+        "dailyBaseCents": "8000",
+        "tier1Days": "3",
+        "tier2Days": "7",
+        "tier3Days": "0",
+        "tier4Days": "0",
+        "employerPayCents": "33600",
+        "ssPayCents": "0",
+        "totalPayCents": "33600",
+        "totalBenefitCents": "33600",
+        "payLossCents": "46400",
+        "effectiveBps": "4200",
+        "avgDailyPayCents": "3360",
+        "inspPct": "60",
+        "inspPayer": "employer",
+        "inspDayPayCents": "4800"
+      },
+      "derivation": [
+        "dailyBaseReguladora = 2400 / 30 = €80.00/day",
+        "Days 1–3 = 0% (€0.00); Days 4–10 = 7 days * €80 * 60% = 7 * €48 = €336.00 (employer)",
+        "Effective rate = 336 / 800 = 42.00% (4200 bps); avg daily = €33.60"
+      ]
+    },
+    {
+      "id": "LAW-SPEC-CASE-3-COMMON-20D",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "es-lgss-it-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#4",
+        "S1:seg-social.es/10952"
+      ],
+      "input": {
+        "contingency": "common",
+        "monthlyBase": "2400",
+        "monthDays": "30",
+        "leaveDays": "20",
+        "inspectDay": "20"
+      },
+      "expected": {
+        "dailyBaseCents": "8000",
+        "tier1Days": "3",
+        "tier2Days": "12",
+        "tier3Days": "5",
+        "tier4Days": "0",
+        "tier2PayCents": "57600",
+        "tier3PayCents": "24000",
+        "employerPayCents": "57600",
+        "ssPayCents": "24000",
+        "totalPayCents": "81600",
+        "totalBenefitCents": "81600",
+        "payLossCents": "78400",
+        "effectiveBps": "5100",
+        "avgDailyPayCents": "4080",
+        "inspPct": "60",
+        "inspPayer": "ss",
+        "inspDayPayCents": "4800"
+      },
+      "derivation": [
+        "dailyBaseReguladora = €80.00/day",
+        "Days 4–15 (12d employer) * €48 = €576.00; Days 16–20 (5d INSS) * €48 = €240.00",
+        "Total = 17 * €48 = €816.00 (51.00% of €1,600.00 full base)"
+      ]
+    },
+    {
+      "id": "LAW-SPEC-CASE-4-COMMON-30D",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "es-lgss-it-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#4",
+        "S1:seg-social.es/10952",
+        "S2:BOE-A-2015-11724"
+      ],
+      "input": {
+        "contingency": "common",
+        "monthlyBase": "2400",
+        "monthDays": "30",
+        "leaveDays": "30",
+        "inspectDay": "30"
+      },
+      "expected": {
+        "tier1Days": "3",
+        "tier2Days": "12",
+        "tier3Days": "5",
+        "tier4Days": "10",
+        "tier2PayCents": "57600",
+        "tier3PayCents": "24000",
+        "tier4PayCents": "60000",
+        "employerPayCents": "57600",
+        "ssPayCents": "84000",
+        "totalPayCents": "141600",
+        "totalBenefitCents": "141600",
+        "payLossCents": "98400",
+        "effectiveBps": "5900",
+        "avgDailyPayCents": "4720",
+        "inspPct": "75",
+        "inspPayer": "ss",
+        "inspDayPayCents": "6000"
+      },
+      "derivation": [
+        "17 days at 60% (€48/d) = €816.00 (€576 employer + €240 INSS)",
+        "10 days at 75% (€60/d) = €600.00 (INSS)",
+        "Total = €1,416.00 (59.00% of €2,400.00)"
+      ]
+    },
+    {
+      "id": "LAW-SPEC-CASE-5-WORK-20D",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "es-lgss-it-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#4",
+        "S1:seg-social.es/10952"
+      ],
+      "input": {
+        "contingency": "work",
+        "monthlyBase": "2400",
+        "monthDays": "30",
+        "leaveDays": "20",
+        "inspectDay": "1"
+      },
+      "expected": {
+        "tier1Days": "0",
+        "tier2Days": "0",
+        "tier3Days": "0",
+        "tier4Days": "20",
+        "employerPayCents": "0",
+        "ssPayCents": "120000",
+        "totalPayCents": "120000",
+        "totalBenefitCents": "120000",
+        "payLossCents": "40000",
+        "effectiveBps": "7500",
+        "avgDailyPayCents": "6000",
+        "inspPct": "75",
+        "inspPayer": "ss",
+        "inspTier": "work75",
+        "inspDayPayCents": "6000"
+      },
+      "derivation": [
+        "Work accident: accident day is 100% regular wage paid by employer; 20 benefit days paid at 75% by Mutua/INSS",
+        "20 * €80 * 75% = 20 * €60 = €1,200.00"
+      ]
+    },
+    {
+      "id": "ES-HIST-DEFAULT-1800-25D",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "es-lgss-it-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "es-baja-medica/tools/verify.mjs",
+        "S1:seg-social.es/10952"
+      ],
+      "input": {
+        "contingency": "common",
+        "monthlyBase": "1800",
+        "monthDays": "30",
+        "leaveDays": "25",
+        "inspectDay": "25"
+      },
+      "expected": {
+        "dailyBaseCents": "6000",
+        "tier1Days": "3",
+        "tier2Days": "12",
+        "tier3Days": "5",
+        "tier4Days": "5",
+        "employerPayCents": "43200",
+        "ssPayCents": "40500",
+        "totalPayCents": "83700",
+        "totalBenefitCents": "83700",
+        "payLossCents": "66300",
+        "effectiveBps": "5580",
+        "avgDailyPayCents": "3348"
+      },
+      "derivation": [
+        "1800 / 30 = €60.00/day; d1–3 €0, d4–15 (12d*€36=€432), d16–20 (5d*€36=€180), d21–25 (5d*€45=€225)",
+        "Employer €432.00 + SS/Mutua €405.00 = €837.00 (55.80% of €1,500.00); avg €33.48/day"
+      ]
+    },
+    {
+      "id": "ES-BOUNDARY-DAY4-COMMON",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "es-lgss-it-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "es-baja-medica/tools/verify.mjs",
+        "S1:seg-social.es/10952"
+      ],
+      "input": {
+        "contingency": "common",
+        "monthlyBase": "1800",
+        "monthDays": "30",
+        "leaveDays": "4",
+        "inspectDay": "4"
+      },
+      "expected": {
+        "tier1Days": "3",
+        "tier2Days": "1",
+        "employerPayCents": "3600",
+        "ssPayCents": "0",
+        "totalPayCents": "3600",
+        "inspPct": "60",
+        "inspPayer": "employer"
+      },
+      "derivation": [
+        "First compensated day (day 4) pays 60% of €60.00 = €36.00 by employer"
+      ]
+    },
+    {
+      "id": "ES-BOUNDARY-DAY15-COMMON",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "es-lgss-it-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "es-baja-medica/tools/verify.mjs",
+        "S1:seg-social.es/10952"
+      ],
+      "input": {
+        "contingency": "common",
+        "monthlyBase": "1800",
+        "monthDays": "30",
+        "leaveDays": "15",
+        "inspectDay": "15"
+      },
+      "expected": {
+        "tier2Days": "12",
+        "tier3Days": "0",
+        "employerPayCents": "43200",
+        "ssPayCents": "0",
+        "totalPayCents": "43200",
+        "inspPayer": "employer"
+      },
+      "derivation": [
+        "Last employer-paid day (day 15): 12 days (d4–15) * €36 = €432.00; SS/Mutua share = €0.00"
+      ]
+    },
+    {
+      "id": "ES-BOUNDARY-DAY16-COMMON",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "es-lgss-it-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "es-baja-medica/tools/verify.mjs",
+        "S1:seg-social.es/10952"
+      ],
+      "input": {
+        "contingency": "common",
+        "monthlyBase": "1800",
+        "monthDays": "30",
+        "leaveDays": "16",
+        "inspectDay": "16"
+      },
+      "expected": {
+        "tier2Days": "12",
+        "tier3Days": "1",
+        "employerPayCents": "43200",
+        "ssPayCents": "3600",
+        "totalPayCents": "46800",
+        "inspPct": "60",
+        "inspPayer": "ss"
+      },
+      "derivation": [
+        "First INSS/Mutua day (day 16): employer capped at €432.00; INSS adds 1d * €36.00 = €36.00"
+      ]
+    },
+    {
+      "id": "ES-BOUNDARY-DAY21-COMMON",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "es-lgss-it-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "es-baja-medica/tools/verify.mjs",
+        "S1:seg-social.es/10952"
+      ],
+      "input": {
+        "contingency": "common",
+        "monthlyBase": "1800",
+        "monthDays": "30",
+        "leaveDays": "21",
+        "inspectDay": "21"
+      },
+      "expected": {
+        "tier3Days": "5",
+        "tier4Days": "1",
+        "employerPayCents": "43200",
+        "ssPayCents": "22500",
+        "totalPayCents": "65700",
+        "inspPct": "75",
+        "inspPayer": "ss",
+        "inspTier": "ss75"
+      },
+      "derivation": [
+        "First 75% day (day 21): employer €432.00 + INSS 5d*€36 (€180) + 1d*€45 (€45) = €657.00"
+      ]
+    },
+    {
+      "id": "ES-DIV31-WORK-1860-10D",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "es-lgss-it-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "es-baja-medica/tools/verify.mjs",
+        "S1:seg-social.es/10952"
+      ],
+      "input": {
+        "contingency": "work",
+        "monthlyBase": "1860",
+        "monthDays": "31",
+        "leaveDays": "10",
+        "inspectDay": "10"
+      },
+      "expected": {
+        "dailyBaseCents": "6000",
+        "employerPayCents": "0",
+        "ssPayCents": "45000",
+        "totalPayCents": "45000",
+        "totalBenefitCents": "45000"
+      },
+      "derivation": [
+        "Daily-wage employee 31-day prior month: 1860 / 31 = €60.00/day; 10d * 75% = €450.00"
+      ]
+    },
+    {
+      "id": "ES-ROUNDING-REPEATING-1500-28D-20D",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "es-lgss-it-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#3.3",
+        "S2:BOE-A-2015-11724"
+      ],
+      "input": {
+        "contingency": "common",
+        "monthlyBase": "1500",
+        "monthDays": "28",
+        "leaveDays": "20",
+        "inspectDay": "20"
+      },
+      "expected": {
+        "tier2PayCents": "38571",
+        "tier3PayCents": "16071",
+        "employerPayCents": "38571",
+        "ssPayCents": "16071",
+        "totalPayCents": "54642",
+        "totalBenefitCents": "54643"
+      },
+      "derivation": [
+        "Per-payer rounding: emp = round_half_up(150000*12*60/2800) = 38571.428... -> 38571 cents; ss60 = round_half_up(150000*5*60/2800) = 16071.428... -> 16071 cents; payer sum = 54642 cents",
+        "Single-round LAW-SPEC §3.3 totalBenefitCents = round_half_up(150000*17*60/2800) = 54642.857... -> 54643 cents"
+      ]
+    },
+    {
+      "id": "ES-LEAP-DIV29-WORK-MAX-365D",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "es-lgss-it-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#3.1",
+        "S1:seg-social.es/10952"
+      ],
+      "input": {
+        "contingency": "work",
+        "monthlyBase": "15000",
+        "monthDays": "29",
+        "leaveDays": "365",
+        "inspectDay": "365"
+      },
+      "expected": {
+        "tier4Days": "365",
+        "employerPayCents": "0",
+        "ssPayCents": "14159483",
+        "totalPayCents": "14159483",
+        "totalBenefitCents": "14159483"
+      },
+      "derivation": [
+        "1500000 * 365 * 75 / (29 * 100) = 410625000 / 29 = 14159482.7586... -> 14159483 cents (€141,594.83)"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "ES-BAJA-AMOUNT-001: EUR monetary amount with 2 decimal digits, dot decimal, strict comma grouping, non-negative up to €15,000.00",
+      "digits": 2,
+      "decimal": ".",
+      "allowGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "1500000",
+      "grouped": [
+        "1,800.00",
+        180000
+      ],
+      "extra": [
+        [
+          "1800",
+          180000
+        ],
+        [
+          "1800.5",
+          180050
+        ],
+        [
+          "1800,50",
+          null
+        ],
+        [
+          "1,80",
+          null
+        ],
+        [
+          "15000.00",
+          1500000
+        ],
+        [
+          "15000.01",
+          null
+        ],
+        [
+          "-100",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "monthlyBaseField": {
+        "basis": "ES-BAJA-FIELD-BASE-001: Invalid or out-of-range monthlyBase (<€300 or >€15,000) retracts totalPayCents and recovers cleanly",
+        "field": "monthlyBase",
+        "outputId": "totalPayCents",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "1800",
+          83700
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "299.99",
+            null
+          ],
+          [
+            "15000.01",
+            null
+          ],
+          [
+            "-1800",
+            null
+          ],
+          [
+            "1800,50",
+            null
+          ],
+          [
+            "1800.555",
+            null
+          ],
+          [
+            "300",
+            13950
+          ],
+          [
+            "1800",
+            83700
+          ]
+        ]
+      },
+      "leaveDaysField": {
+        "basis": "ES-BAJA-FIELD-DAYS-001: Sick leave days must be integer 1..365; invalid/fractional/out-of-range retracts output and recovers",
+        "field": "leaveDays",
+        "outputId": "totalPayCents",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "25",
+          83700
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "0",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "25.5",
+            null
+          ],
+          [
+            "366",
+            null
+          ],
+          [
+            "3",
+            0
+          ],
+          [
+            "25",
+            83700
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "commonDay3To4Boundary": {
+        "basis": "ES-LGSS-D3-D4: Common illness days 1–3 pay 0%, day 4 starts 60% employer-paid benefit (€48/d at €80/d BR)",
+        "field": "leaveDays",
+        "outputId": "employerPayCents",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "contingency": "common",
+            "monthlyBase": "2400",
+            "monthDays": "30",
+            "leaveDays": "3"
+          },
+          0
+        ],
+        "at": [
+          {
+            "contingency": "common",
+            "monthlyBase": "2400",
+            "monthDays": "30",
+            "leaveDays": "4"
+          },
+          4800
+        ],
+        "after": [
+          {
+            "contingency": "common",
+            "monthlyBase": "2400",
+            "monthDays": "30",
+            "leaveDays": "5"
+          },
+          9600
+        ]
+      },
+      "commonDay15To16EmployerCapBoundary": {
+        "basis": "ES-LGSS-D15-D16: Employer stops at day 15 (€576 at €80/d BR); INSS/Mutua starts at day 16 (€48/d)",
+        "field": "leaveDays",
+        "outputId": "ssPayCents",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "contingency": "common",
+            "monthlyBase": "2400",
+            "monthDays": "30",
+            "leaveDays": "15"
+          },
+          0
+        ],
+        "at": [
+          {
+            "contingency": "common",
+            "monthlyBase": "2400",
+            "monthDays": "30",
+            "leaveDays": "16"
+          },
+          4800
+        ],
+        "after": [
+          {
+            "contingency": "common",
+            "monthlyBase": "2400",
+            "monthDays": "30",
+            "leaveDays": "17"
+          },
+          9600
+        ]
+      },
+      "commonDay20To21RateJumpBoundary": {
+        "basis": "ES-LGSS-D20-D21: Common illness jumps from 60% (€48/d) to 75% (€60/d) at day 21",
+        "field": "leaveDays",
+        "outputId": "totalPayCents",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "contingency": "common",
+            "monthlyBase": "2400",
+            "monthDays": "30",
+            "leaveDays": "20"
+          },
+          81600
+        ],
+        "at": [
+          {
+            "contingency": "common",
+            "monthlyBase": "2400",
+            "monthDays": "30",
+            "leaveDays": "21"
+          },
+          87600
+        ],
+        "after": [
+          {
+            "contingency": "common",
+            "monthlyBase": "2400",
+            "monthDays": "30",
+            "leaveDays": "22"
+          },
+          93600
+        ]
+      },
+      "workAccidentDay1Boundary": {
+        "basis": "ES-LGSS-WORK-D1: Work accident pays 75% (€60/d at €80/d BR) from benefit day 1 via Mutua/INSS",
+        "field": "leaveDays",
+        "outputId": "totalPayCents",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "contingency": "work",
+            "monthlyBase": "2400",
+            "monthDays": "30",
+            "leaveDays": "1"
+          },
+          6000
+        ],
+        "at": [
+          {
+            "contingency": "work",
+            "monthlyBase": "2400",
+            "monthDays": "30",
+            "leaveDays": "2"
+          },
+          12000
+        ],
+        "after": [
+          {
+            "contingency": "work",
+            "monthlyBase": "2400",
+            "monthDays": "30",
+            "leaveDays": "3"
+          },
+          18000
+        ]
+      }
+    }
+  }
+}

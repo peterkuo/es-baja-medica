@@ -18,6 +18,7 @@ const DEFAULT_STATE = Object.freeze({
 });
 
 let state = loadState();
+let inputErrors = { monthlyBase: false, leaveDays: false };
 let lastUndoSnapshot = null;
 let toastTimer = 0;
 
@@ -239,12 +240,53 @@ function renderChart(result) {
 function render() {
   const code = currentLang();
   const t = messages[code];
+  const reviewNotice = typeof checkReviewDue === 'function' ? checkReviewDue(new Date()) : { due: false };
+  const reviewBanner = el('lawReviewNotice');
+  if (reviewBanner) reviewBanner.hidden = !reviewNotice.due;
+
+  const baseErrEl = el('baseError');
+  const daysErrEl = el('daysError');
+  const hasDraftError = inputErrors.monthlyBase || inputErrors.leaveDays;
+  if (baseErrEl) baseErrEl.hidden = !inputErrors.monthlyBase;
+  if (daysErrEl) daysErrEl.hidden = !inputErrors.leaveDays;
+  const copyBtn = el('copySummary');
+  if (copyBtn) copyBtn.disabled = hasDraftError;
+
   const result = calculateBaja(state);
   state = result.config;
   const chartMax = Math.max(30, state.leaveDays);
 
+  const svgWrap = document.querySelector('.svg-wrap');
+  if (svgWrap) svgWrap.classList.toggle('is-retracted', hasDraftError);
+
   // Hero card
   const pill = el('statusPill');
+  if (hasDraftError) {
+    pill.dataset.status = 'zero';
+    pill.textContent = '—';
+    el('totalPayValue').textContent = '—';
+    el('avgDailySub').textContent = '';
+    el('payLossValue').textContent = '—';
+    el('dailyBrValue').textContent = '—';
+    el('inspectVal').textContent = '—';
+    el('tier1Val').textContent = '—';
+    el('tier1Days').textContent = '—';
+    el('tier2Val').textContent = '—';
+    el('tier2Days').textContent = '—';
+    el('tier3Val').textContent = '—';
+    el('tier3Days').textContent = '—';
+    el('tier4Val').textContent = '—';
+    el('tier4Days').textContent = '—';
+    el('employerTotal').textContent = '—';
+    el('ssTotal').textContent = '—';
+    const baseInput = el('monthlyBase');
+    if (!inputErrors.monthlyBase && document.activeElement !== baseInput) baseInput.value = String(state.monthlyBase);
+    const daysInput = el('leaveDays');
+    if (!inputErrors.leaveDays && document.activeElement !== daysInput) daysInput.value = String(state.leaveDays);
+    syncAmountRange(el('daysRange'), state.leaveDays, 1, 90, 1);
+    return;
+  }
+
   if (state.contingency === 'work') {
     pill.dataset.status = 'ss';
     pill.textContent = t.statusWork;
@@ -281,7 +323,7 @@ function render() {
   if (document.activeElement !== baseInput) baseInput.value = String(state.monthlyBase);
   const daysInput = el('leaveDays');
   if (document.activeElement !== daysInput) daysInput.value = String(state.leaveDays);
-  el('daysRange').value = String(Math.min(90, state.leaveDays));
+  syncAmountRange(el('daysRange'), state.leaveDays, 1, 90, 1);
 
   // Inspector
   const inspSlider = el('inspectDay');
@@ -321,6 +363,7 @@ for (const btn of document.querySelectorAll('[data-contingency]')) {
 
 for (const btn of document.querySelectorAll('[data-days]')) {
   btn.onclick = () => {
+    inputErrors.leaveDays = false;
     const d = Number(btn.dataset.days);
     state = normalizeConfig({ ...state, leaveDays: d, inspectDay: d });
     saveState();
@@ -337,6 +380,7 @@ for (const btn of document.querySelectorAll('[data-divisor]')) {
 }
 
 function updateBase(next) {
+  inputErrors.monthlyBase = false;
   state = normalizeConfig({ ...state, monthlyBase: next });
   saveState();
   render();
@@ -345,12 +389,23 @@ function updateBase(next) {
 el('baseDown').onclick = () => updateBase(state.monthlyBase - 50);
 el('baseUp').onclick = () => updateBase(state.monthlyBase + 50);
 el('monthlyBase').oninput = () => {
-  const v = Number(el('monthlyBase').value);
-  if (Number.isFinite(v) && v >= MIN_BASE) updateBase(v);
+  const raw = el('monthlyBase').value;
+  const check = evaluate({ ...state, monthlyBase: raw });
+  if (check.ok) {
+    updateBase(Number(raw));
+  } else {
+    inputErrors.monthlyBase = true;
+    render();
+  }
 };
-el('monthlyBase').onblur = () => { el('monthlyBase').value = String(state.monthlyBase); };
+el('monthlyBase').onblur = () => {
+  inputErrors.monthlyBase = false;
+  el('monthlyBase').value = String(state.monthlyBase);
+  render();
+};
 
 function updateDays(next) {
+  inputErrors.leaveDays = false;
   const d = Math.round(next);
   state = normalizeConfig({ ...state, leaveDays: d, inspectDay: d });
   saveState();
@@ -360,10 +415,20 @@ function updateDays(next) {
 el('daysDown').onclick = () => updateDays(state.leaveDays - 1);
 el('daysUp').onclick = () => updateDays(state.leaveDays + 1);
 el('leaveDays').oninput = () => {
-  const v = Number(el('leaveDays').value);
-  if (Number.isFinite(v) && v >= MIN_DAYS) updateDays(v);
+  const raw = el('leaveDays').value;
+  const check = evaluate({ ...state, leaveDays: raw, inspectDay: raw });
+  if (check.ok) {
+    updateDays(Number(raw));
+  } else {
+    inputErrors.leaveDays = true;
+    render();
+  }
 };
-el('leaveDays').onblur = () => { el('leaveDays').value = String(state.leaveDays); };
+el('leaveDays').onblur = () => {
+  inputErrors.leaveDays = false;
+  el('leaveDays').value = String(state.leaveDays);
+  render();
+};
 el('daysRange').oninput = () => updateDays(Number(el('daysRange').value));
 
 el('inspectDay').oninput = () => {
@@ -415,6 +480,7 @@ async function copyTextWithFallback(text, okMsg, failMsg) {
 }
 
 el('copySummary').onclick = async () => {
+  if (inputErrors.monthlyBase || inputErrors.leaveDays) return;
   const code = currentLang();
   const t = messages[code];
   const res = calculateBaja(state);
@@ -453,6 +519,7 @@ if (shareBtn) {
 
 el('resetBtn').onclick = () => {
   lastUndoSnapshot = { ...state };
+  inputErrors = { monthlyBase: false, leaveDays: false };
   state = normalizeConfig(DEFAULT_STATE);
   saveState();
   render();
@@ -461,6 +528,7 @@ el('resetBtn').onclick = () => {
 
 undoBtn.onclick = () => {
   if (!lastUndoSnapshot) return;
+  inputErrors = { monthlyBase: false, leaveDays: false };
   state = normalizeConfig(lastUndoSnapshot);
   lastUndoSnapshot = null;
   saveState();
@@ -492,3 +560,17 @@ window.addEventListener('unhandledrejection', () => {
 });
 
 translate();
+
+// Anchor the original step at the accepted amount. Keep the window while
+// dragging so the opposite arrow can return to the starting amount.
+function syncAmountRange(range, value, low, high, step) {
+  const ticks = n => Math.floor(n / step + 1e-8);
+  const offset = (value - Number(range.min)) / step;
+  if (Number(range.step) !== step || value < Number(range.min) ||
+      value > Number(range.max) || Math.abs(offset - Math.round(offset)) > 1e-8) {
+    range.step = String(step);
+    range.min = String(+(value - Math.max(0, ticks(value - low)) * step).toFixed(8));
+    range.max = String(+(value + Math.max(0, ticks(high - value)) * step).toFixed(8));
+  }
+  range.value = String(value);
+}

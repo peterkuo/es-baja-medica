@@ -29,9 +29,13 @@
 
 ### 關鍵決策（為何這樣做）
 - `2026-12-27`｜不將各行業 Convenio 補貼規則塞入主頁｜西班牙數千份 *convenio colectivo* 補貼差異極大，只算 LGSS 法定下限毛額最準確且不混亂｜於免責聲明與「？」提醒可能優於法定標準。
+- `2027-01-01`｜分付方捨入（`totalPay`）與單次捨入（`totalBenefitExact`）最多差 €0.01｜西班牙一般病假第 4–15 天由雇主給付、第 16–20 與 21+ 天由 INSS/Mutua 給付；畫面各欄採各付方區間獨立四捨五入以確保 `employerPay + ssPay === totalPay` 且 4 欄加總等於主數字，同時於 `descriptor.json` 保留 `LAW-SPEC.md` §3.3 單次捨入輸出 `totalBenefitCents` 供核對。
+- `2027-01-01`｜維持 `es-baja-medica.state.v1` 既有鍵位並以 BigInt 引擎單源驅動｜保留原儲存格式避免跨版回退洗白，並以 `transformStateV1ToV2`/`projectStateV2ToV1` 通過雙向回退演練。
 
 ### 踩坑與解法（防重踩）
-- （尚無）
+- `2027-01-01`｜`calc.js` 區域變數命名不可含 `src =`（觸發 `offline.html` 白名單正則）｜`tools/verify.mjs` 與 `tools/history.mjs` 以 `/(?:href|src)\s*=/i` 防止內嵌外部資源，改名 `rawInput` 即可通過。
+- `2027-01-01`｜舊版 `Math.round((x + Number.EPSILON) * 100) / 100` 存在 IEEE-754 `*.xx5` 捨入誤差（如 `1800.50 / 30 * 14 * 0.75 = 630.1749999...` 誤捨為 `630.17`）｜10,000 組三方對拍抓出 174 筆，改用 `calculator-kit` BigInt `HALF_UP` 後 100% 修正。
+- `2027-01-01`｜手機 `390×844` `.topbar` 不可設 `flex-wrap: wrap`｜西文長標題會將 `?` 按鈕擠到第 2 行導致 `<header>` 達 `97px`；改為 `nowrap` + 標題省略號與窄版微調字級後壓回 **`44px`**。
 
 ### 🚫 故意不做／已否決方案（Anti-Patterns）
 - `2026-12-27`｜不將 `#moreApps` 或 `#share` 放上主畫面｜守住 TASTE 80/20 主頁極簡與 R053 純個人工具分流規範。

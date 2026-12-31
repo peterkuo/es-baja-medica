@@ -58,3 +58,36 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs es-baja-medica
 - **公關佇列**：已透過 `publish-app.mjs es-baja-medica --sync --queue` 投遞至 `webApps` 待合批收錄。
 
 - 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+## v003 本機候選
+
+phase6 ES-BAJA-MEDICA-P1-001 leaveDays 與 daysRange 以合法欄位值對齊，維持原步距 1，原例 365 往左一步及反向、上下界與恢復。 未改公式。未提交、發布或獨立驗收。
+
+## v003 — A 軌 `calculator-kit` 同位取代完成（2027-01-01）
+
+- **換代基準**：`v002`（`origin/main`）→ **`v003`**（沿用既有 repo、Pages 網址、`scope: "./"`、`start_url: "./"`、`es-baja-medica.state.v1` 與 `es-baja-medica.language` 儲存鍵；完整承接先前本機未提交之 `syncAmountRange`、`data-region="ES"`、`#language` 收進 `?`、`minmax(0, 1fr)` 與 `--top-gap: 12px` 改進）。
+- **R0 雙核確認**：`node tools/check-law-spec.mjs es-baja-medica --require-r0-verified` → PASS（`R0-VERIFIED`，2 份官方來源 S1/S2、5 筆獨立手算、2 筆日誌；`effectiveFrom: 2026-01-01`、`effectiveTo: 2026-12-31`、`reviewDue: 2027-01-15`）。
+- **Parity Matrix（零閹割）**：
+  - `ES-01` 一般病假 0%/60%(雇主)/60%(SS)/75%(SS) 階梯 → `preserved`（BigInt 精確 `calculator-kit` DAG）
+  - `ES-02` 工傷事故隔日起 75%（Mutua/INSS，雇主 0）→ `preserved`
+  - `ES-03` Base Reguladora 分母 `÷30`（預設）與 `?` 內 `÷31/÷28/÷29` → `preserved`
+  - `ES-04` 月繳費基數 `300..15000` ±50 步進 + 無效草稿撤回提示（`—` 與淡化圖表、停用複製）→ `improved`
+  - `ES-05` 請假天數 `1..365`、6 顆快捷鍵與 `syncAmountRange`（`365` 步距 1 對齊）→ `preserved`
+  - `ES-06` 互動 SVG 時間軸、`pointerdown` 點選與 `#inspectDay` → `preserved`
+  - `ES-07` Hero KPI、4 區段明細、雇主／SS 加總守恆 → `preserved`
+  - `ES-08` 複製摘要、重設 + Undo Toast（`popover="manual"`）→ `preserved`
+  - `ES-09` `?` 彈窗內 `#language`（`es`+`en`）、`#share`（R053）、`#moreApps`（R110）、`#feedback`、`#versions`、`#offline`、`#update`、`LICENSE` → `preserved`
+  - `ES-10` 標準 `LAW_META` 與 `checkReviewDue` 低調黃條警示（R130/R196，消除原 2 項 `stability-lint` 警告）→ `improved`
+  - `ES-11` `es-baja-medica.state.v1` 無損相容＋`v1 ↔ v2` 雙向遷移回退演練 → `preserved`
+  - `ES-12` 修正原 `style.css` 手機 `<header>` 折行（`97px` → **`44px`**）與桌機雙欄步進器垂直齊平（`align-items: start`）→ `improved`
+  - `ES-13` 修正舊版 IEEE-754 `*.xx5` 捨入誤差（10,000 組三方對拍抓出並修正 **174 筆**）；`totalBenefitCents` 同步保留 `LAW-SPEC.md` §3.3 單次捨入值（循環小數與分付方捨入差 ≤ €0.01，已記錄於 `ES-ROUNDING-REPEATING-1500-28D-20D` Oracle）→ `improved`
+- **新增／更新產物**：`calc-kit.js`、`calc-descriptor.js`、`tools/calculator-kit/descriptor.json`、`tools/calculator-kit/calculator-kit.lock.json`、`tools/calculator-kit/calc-kit.css`、`tools/calculator-kit/runtime/*.mjs`、`tools/oracles/index.json`（13 筆 Oracle）、`tools/batch-profile.json`、`tools/batch-probes.mjs`；`calc.js` 改為薄型 UMD 單引擎轉接層；`sw.js` 納管 `./calc-kit.js` 與 `./calc-descriptor.js`；重建 `offline.html`。
+- **驗收證據（全綠）**：
+  - 三方對拍（舊引擎 × `calculator-kit` × 獨立 BigInt Oracle）：**10,000 / 10,000** 通過（`matched: 9,826`、`legacyBugsFixed: 174`、`regressions: 0`、`bothWrong: 0`、`unresolved: 0`、`invariantFailures: 0`）
+  - 雙向遷移與回退演練（`migration-test.mjs`）：PASS（`rollbackDrill: "ok"`）
+  - 故意破壞突變測試（10 類：d3/d15/60%/75%/逗號/跨年/CSV 注入/缺 Oracle/DAG 循環/缺 boundary 探針）：**10 / 10 攔截**
+  - `node --test tools/verify.mjs`：**22 / 22 PASS**
+  - `node tools/verify-calc-app.mjs es-baja-medica --require-law-spec --smoke`：PASS（`oracleCount: 13`、`r230Checks: 7`、`stability-lint --strict`: **0 error, 0 warn, 1 info**、`stability-smoke`: **8/8 gates**）
+  - Chrome CDP 截圖實測（`1280×800` 桌機、`390×844` 手機 `es`、`file://offline.html`、`desktop-invalid-retracted`、`desktop-help-es`）：0 console/page error、0 水平溢位、手機 `<header>` `44px`、手機 0 過小按鈕、`syncAmountRange` `365 → 364 → 365` PASS、無效草稿 `200` 保留顯示並撤回結果為 `—`＋停用複製鈕＋圖表淡化、Reset + Undo Toast PASS。
+- **評審團 2.1 自評**：**94 / 100**（0 P0 / 0 P1；含 R203 最短路徑）。
+- **發布狀態**：已完成乾淨 `git commit`、`git push origin main` 與 `publish-app.mjs es-baja-medica --sync --queue` 投遞 `directory-queue`（待公關合批更新 `webApps`）。

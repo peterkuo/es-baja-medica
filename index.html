@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html data-region="ES" lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -39,10 +41,11 @@
         </span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
+
+    <div id="lawReviewNotice" class="review-notice" role="status" data-text="reviewDueBanner" hidden></div>
 
     <section class="card hero-card" aria-live="polite">
       <div class="hero-head">
@@ -88,6 +91,7 @@
             <input id="monthlyBase" type="number" inputmode="decimal" min="300" max="15000" step="10" value="1800">
             <button id="baseUp" type="button" aria-label="+50">+50</button>
           </div>
+          <small id="baseError" class="field-error" role="alert" data-text="invalidBaseHint" hidden></small>
         </div>
 
         <div class="field">
@@ -97,6 +101,7 @@
             <input id="leaveDays" type="number" inputmode="numeric" min="1" max="365" step="1" value="25">
             <button id="daysUp" type="button" aria-label="+1">+1</button>
           </div>
+          <small id="daysError" class="field-error" role="alert" data-text="invalidDaysHint" hidden></small>
           <input id="daysRange" type="range" min="1" max="90" step="1" value="25" aria-label="Sick leave days slider">
         </div>
       </div>
@@ -185,6 +190,7 @@
       <h2 id="guide" data-text="help">Help &amp; Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <select id="language" aria-label="Language"></select>
     <button id="share" type="button" data-text="share">Share</button>
 
     <section class="help-section">

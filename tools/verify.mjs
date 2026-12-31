@@ -405,3 +405,68 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('LAW_META, reviewDue banner check, strict evaluate guards, and exact BigInt rounding', () => {
+  assert.equal(calc.LAW_META.region, 'ES');
+  assert.equal(calc.LAW_META.taxYear, 2026);
+  assert.equal(calc.LAW_META.effectiveFrom, '2026-01-01');
+  assert.equal(calc.LAW_META.reviewDue, '2027-01-15');
+  assert.equal(calc.checkReviewDue(new Date('2027-01-15T12:00:00Z')).due, false);
+  assert.equal(calc.checkReviewDue(new Date('2027-01-16T12:00:00Z')).due, true);
+
+  // LAW-SPEC §4 all 5 independent spot checks (dailyBase = €80 -> monthlyBase = €2400 / 30)
+  assert.equal(calc.calculateBaja({ contingency: 'common', monthlyBase: 2400, monthDays: 30, leaveDays: 3 }).totalPay, 0);
+  assert.equal(calc.calculateBaja({ contingency: 'common', monthlyBase: 2400, monthDays: 30, leaveDays: 10 }).totalPay, 336);
+  assert.equal(calc.calculateBaja({ contingency: 'common', monthlyBase: 2400, monthDays: 30, leaveDays: 20 }).totalPay, 816);
+  assert.equal(calc.calculateBaja({ contingency: 'common', monthlyBase: 2400, monthDays: 30, leaveDays: 30 }).totalPay, 1416);
+  assert.equal(calc.calculateBaja({ contingency: 'work', monthlyBase: 2400, monthDays: 30, leaveDays: 20 }).totalPay, 1200);
+
+  // Fixed IEEE-754 half-up rounding bug: 1800.50 / 30 * 14 * 0.75 = 630.175 -> €630.18
+  const halfUp = calc.calculateBaja({ contingency: 'work', monthlyBase: 1800.5, monthDays: 30, leaveDays: 14 });
+  assert.equal(halfUp.totalPay, 630.18);
+  assert.equal(halfUp.totalBenefitExact, 630.18);
+  assert.equal(halfUp.payLoss, 210.05);
+
+  // Repeating decimal: per-payer sum vs LAW-SPEC §3.3 single-round exposed transparently
+  const rep = calc.calculateBaja({ contingency: 'common', monthlyBase: 1500, monthDays: 28, leaveDays: 20 });
+  assert.equal(rep.employerPay, 385.71);
+  assert.equal(rep.ssPay, 160.71);
+  assert.equal(rep.totalPay, 546.42);
+  assert.equal(rep.totalBenefitExact, 546.43);
+
+  // Strict retraction on invalid inputs and out-of-window evaluationDate
+  assert.equal(calc.evaluate({ contingency: 'common', monthlyBase: '299.99', monthDays: '30', leaveDays: '25' }).ok, false);
+  assert.equal(calc.evaluate({ contingency: 'common', monthlyBase: '15000.01', monthDays: '30', leaveDays: '25' }).ok, false);
+  assert.equal(calc.evaluate({ contingency: 'common', monthlyBase: '1800,50', monthDays: '30', leaveDays: '25' }).ok, false);
+  assert.equal(calc.evaluate({ contingency: 'common', monthlyBase: '1800', monthDays: '30', leaveDays: '25.5' }).ok, false);
+  assert.equal(calc.evaluate({ contingency: 'common', monthlyBase: '1800', monthDays: '30', leaveDays: '366' }).ok, false);
+  assert.equal(calc.evaluate({ contingency: 'common', monthlyBase: '1800', monthDays: '30', leaveDays: '25' }, { evaluationDate: '2027-01-01' }).ok, false);
+  assert.equal(calc.evaluate({ contingency: 'common', monthlyBase: '1800', monthDays: '30', leaveDays: '25' }, { evaluationDate: '2026-12-31' }).ok, true);
+});
+
+test('es-baja-medica.state.v1 lossless v1 <-> v2 migration and rollback round-trip', () => {
+  const v1Sample = { contingency: 'work', monthlyBase: 2400.5, monthDays: 31, leaveDays: 45, inspectDay: 30, schemaVersion: 1 };
+  const v2 = calc.transformStateV1ToV2(v1Sample);
+  assert.equal(calc.isValidStateV2(v2), true);
+  assert.equal(v2.monthlyBase, '2400.50');
+  const back = calc.projectStateV2ToV1(v2);
+  assert.equal(back.lossless, true);
+  assert.deepEqual(back.v1State, v1Sample);
+  assert.equal(calc.isValidStateV2({ ...v2, monthlyBase: '99' }), false);
+});
+
+test('syncAmountRange keeps leaveDays=365 aligned at step=1 (ES-BAJA-MEDICA-P1-001)', () => {
+  const appSrc = read('app.js');
+  const fnMatch = appSrc.match(/function syncAmountRange[\s\S]*?\n\}/);
+  assert.ok(fnMatch, 'syncAmountRange helper must remain preserved in app.js');
+  const sync = runInNewContext(fnMatch[0] + '; syncAmountRange;');
+  const range = { min: '1', max: '90', step: '1', value: '25' };
+  sync(range, 365, 1, 90, 1);
+  assert.equal(range.step, '1');
+  assert.equal(range.value, '365');
+  assert.ok(Number(range.max) >= 365 && Number(range.min) <= 365);
+  sync(range, 364, 1, 90, 1);
+  assert.equal(range.value, '364');
+  sync(range, 1, 1, 90, 1);
+  assert.equal(range.value, '1');
+});

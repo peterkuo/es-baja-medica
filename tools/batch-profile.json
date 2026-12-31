@@ -1,0 +1,59 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "ES-BAJA-AMOUNT-001: EUR monetary amount with 2 decimal digits, dot decimal, strict comma grouping, non-negative up to €15,000.00",
+      "regional": true
+    },
+    "monthlyBaseField": {
+      "kind": "field",
+      "basis": "ES-BAJA-FIELD-BASE-001: Invalid or out-of-range monthlyBase (<€300 or >€15,000) retracts totalPayCents and recovers cleanly",
+      "regional": true
+    },
+    "leaveDaysField": {
+      "kind": "field",
+      "basis": "ES-BAJA-FIELD-DAYS-001: Sick leave days must be integer 1..365; invalid/fractional/out-of-range retracts output and recovers",
+      "regional": true
+    },
+    "commonDay3To4Boundary": {
+      "kind": "boundary",
+      "basis": "ES-LGSS-D3-D4: Common illness days 1–3 pay 0%, day 4 starts 60% employer-paid benefit (€48/d at €80/d BR)",
+      "regional": true
+    },
+    "commonDay15To16EmployerCapBoundary": {
+      "kind": "boundary",
+      "basis": "ES-LGSS-D15-D16: Employer stops at day 15 (€576 at €80/d BR); INSS/Mutua starts at day 16 (€48/d)",
+      "regional": true
+    },
+    "commonDay20To21RateJumpBoundary": {
+      "kind": "boundary",
+      "basis": "ES-LGSS-D20-D21: Common illness jumps from 60% (€48/d) to 75% (€60/d) at day 21",
+      "regional": true
+    },
+    "workAccidentDay1Boundary": {
+      "kind": "boundary",
+      "basis": "ES-LGSS-WORK-D1: Work accident pays 75% (€60/d at €80/d BR) from benefit day 1 via Mutua/INSS",
+      "regional": true
+    }
+  }
+}
