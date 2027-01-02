@@ -647,3 +647,6 @@ dialog #language { max-width: 100%; min-height: 44px; margin-block: 8px; }
   .region-badge { font-size: 0.66rem; padding: 1px 6px; }
   .ver-wrap { font-size: 0.76rem; }
 }
+
+.share-result-bar { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.share-result-bar button { min-height: 44px; padding: .45rem .9rem; }
